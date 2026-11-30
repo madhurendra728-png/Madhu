@@ -1,0 +1,2238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#1e1b4b" />
+  <title>Indian Static GK Quiz — Admin Dashboard + Quiz</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .option-btn {
+      transition: all 0.15s ease;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-10">
+    <div class="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 via-white to-emerald-600 border border-slate-200 flex items-center justify-center shadow-sm">
+          <span class="text-indigo-900 font-extrabold text-sm">GK</span>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Indian Static GK Quiz</h1>
+          <p class="text-xs text-slate-500">Quiz App &bull; <span id="backendModeBadge" class="font-semibold text-amber-700">Local Demo Mode</span></p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="soundToggleBtn" type="button" class="text-xs sm:text-sm font-medium text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-2.5 py-1.5 rounded-lg transition" title="Toggle Sound Effects">
+          Sound: On
+        </button>
+        <span id="userGreeting" class="hidden text-xs sm:text-sm font-medium text-slate-600"></span>
+        <button id="adminBtn" type="button" class="hidden text-xs sm:text-sm font-medium text-amber-800 hover:text-amber-950 bg-amber-100 hover:bg-amber-200 px-3 py-1.5 rounded-lg transition">
+          Admin
+        </button>
+        <button id="homeBtn" type="button" class="hidden text-xs sm:text-sm font-medium text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-lg transition">
+          All Sections
+        </button>
+        <button id="logoutBtn" type="button" class="hidden text-xs sm:text-sm font-medium text-rose-700 hover:text-rose-900 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 rounded-lg transition">
+          Logout
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="flex-1 max-w-2xl w-full mx-auto px-4 py-6 sm:py-8">
+    <!-- Auth Screen A: Login -->
+    <section id="loginScreen" class="max-w-md mx-auto">
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-7 shadow-sm space-y-5">
+        <div>
+          <span class="inline-block text-xs font-semibold uppercase tracking-wider bg-indigo-50 text-indigo-700 px-2.5 py-1 rounded-full mb-2">
+            Step 2 &bull; Player Account
+          </span>
+          <h2 class="text-xl font-bold text-slate-900">Login to Play</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">Sign in with your mobile number and password.</p>
+        </div>
+
+        <div id="loginAlert" class="hidden rounded-xl p-3 text-xs sm:text-sm border"></div>
+
+        <form id="loginForm" class="space-y-4">
+          <div>
+            <label for="loginMobile" class="block text-xs font-semibold text-slate-700 mb-1">Mobile Number</label>
+            <input id="loginMobile" type="tel" maxlength="10" placeholder="10-digit mobile number" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="loginPassword" class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+            <input id="loginPassword" type="password" placeholder="Enter your password" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <button type="submit" class="w-full py-2.5 px-4 rounded-xl font-semibold text-sm bg-indigo-600 hover:bg-indigo-700 text-white transition">
+            Login &rarr;
+          </button>
+        </form>
+
+        <div class="flex items-center justify-between text-xs sm:text-sm pt-1">
+          <button id="goToRegisterBtn" type="button" class="font-semibold text-indigo-600 hover:text-indigo-800">
+            Create New Account
+          </button>
+          <button id="goToForgotBtn" type="button" class="font-medium text-slate-600 hover:text-slate-900">
+            Forgot Password?
+          </button>
+        </div>
+
+
+      </div>
+    </section>
+
+    <!-- Auth Screen B: Register -->
+    <section id="registerScreen" class="hidden max-w-md mx-auto">
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-7 shadow-sm space-y-5">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">Create Account</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">Register with your name, mobile number, and a password.</p>
+        </div>
+
+        <div id="registerAlert" class="hidden rounded-xl p-3 text-xs sm:text-sm border"></div>
+
+        <form id="registerForm" class="space-y-4">
+          <div>
+            <label for="regName" class="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
+            <input id="regName" type="text" placeholder="e.g., Aarav Sharma" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="regMobile" class="block text-xs font-semibold text-slate-700 mb-1">Mobile Number</label>
+            <input id="regMobile" type="tel" maxlength="10" placeholder="10-digit mobile number" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="regPassword" class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+            <input id="regPassword" type="password" minlength="4" placeholder="At least 4 characters" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <button type="submit" class="w-full py-2.5 px-4 rounded-xl font-semibold text-sm bg-emerald-600 hover:bg-emerald-700 text-white transition">
+            Register &amp; Start Playing
+          </button>
+        </form>
+
+        <div class="text-center text-xs sm:text-sm">
+          <button id="backToLoginFromRegBtn" type="button" class="font-semibold text-indigo-600 hover:text-indigo-800">
+            Already have an account? Login
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Auth Screen C: Forgot Password -->
+    <section id="forgotScreen" class="hidden max-w-md mx-auto">
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-7 shadow-sm space-y-5">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">Reset Password</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">Enter your registered mobile number and choose a new password. (In production, an SMS OTP step verifies your number.)</p>
+        </div>
+
+        <div id="forgotAlert" class="hidden rounded-xl p-3 text-xs sm:text-sm border"></div>
+
+        <form id="forgotForm" class="space-y-4">
+          <div>
+            <label for="forgotMobile" class="block text-xs font-semibold text-slate-700 mb-1">Registered Mobile Number</label>
+            <input id="forgotMobile" type="tel" maxlength="10" placeholder="10-digit mobile number" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="forgotNewPassword" class="block text-xs font-semibold text-slate-700 mb-1">New Password</label>
+            <input id="forgotNewPassword" type="password" minlength="4" placeholder="At least 4 characters" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <button type="submit" class="w-full py-2.5 px-4 rounded-xl font-semibold text-sm bg-indigo-600 hover:bg-indigo-700 text-white transition">
+            Update Password
+          </button>
+        </form>
+
+        <div class="text-center text-xs sm:text-sm">
+          <button id="backToLoginFromForgotBtn" type="button" class="font-semibold text-indigo-600 hover:text-indigo-800">
+            &larr; Back to Login
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screen 1: Section Picker (1,000-Section Architecture) -->
+    <section id="homeScreen" class="hidden space-y-5">
+      <div class="bg-gradient-to-r from-indigo-900 to-indigo-700 text-white rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <span class="inline-block text-xs font-semibold uppercase tracking-wider bg-white/15 px-2.5 py-1 rounded-full mb-2">
+            Step 3 &bull; 1,000-Section Catalog
+          </span>
+          <h2 class="text-xl sm:text-2xl font-bold mb-1">Indian Static GK Library</h2>
+          <p class="text-indigo-100 text-xs sm:text-sm leading-relaxed">
+            All 10 Static GK categories (Sections 1&ndash;10) are loaded and ready to play! Sections 11&ndash;1,000 are ready for bulk JSON/database expansion.
+          </p>
+        </div>
+        <button id="openImportModalBtn" type="button" class="shrink-0 px-4 py-2.5 rounded-xl font-semibold text-xs sm:text-sm bg-amber-400 hover:bg-amber-300 text-slate-900 shadow-sm transition">
+          + Import JSON Questions
+        </button>
+      </div>
+
+      <!-- My Progress Stats -->
+      <div class="grid grid-cols-3 gap-3">
+        <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm text-center">
+          <p class="text-xs text-slate-500 font-medium">Sections Played</p>
+          <p id="statSectionsPlayed" class="text-xl font-extrabold text-indigo-700 mt-0.5">0</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm text-center">
+          <p class="text-xs text-slate-500 font-medium">Total Correct</p>
+          <p id="statTotalCorrect" class="text-xl font-extrabold text-emerald-700 mt-0.5">0</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm text-center">
+          <p class="text-xs text-slate-500 font-medium">Best Accuracy</p>
+          <p id="statBestAccuracy" class="text-xl font-extrabold text-amber-600 mt-0.5">0%</p>
+        </div>
+      </div>
+
+      <!-- Search & Category Filter -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div class="flex flex-col sm:flex-row gap-3">
+          <input id="sectionSearchInput" type="search" placeholder="Search by section # or topic (e.g., Polity, 42)..." class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <select id="categoryFilter" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="ALL">All Categories (1,000)</option>
+          </select>
+        </div>
+        <div class="flex items-center justify-between text-xs text-slate-500">
+          <span id="catalogStats">Showing 10 of 1,000 sections</span>
+          <span id="pageIndicator">Page 1 of 100</span>
+        </div>
+      </div>
+
+      <div id="sectionsList" class="grid gap-4 sm:grid-cols-2"></div>
+
+      <!-- Pagination -->
+      <div class="flex items-center justify-between bg-white rounded-2xl border border-slate-200 px-4 py-3 shadow-sm">
+        <button id="prevPageBtn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 disabled:opacity-40 transition">
+          &larr; Previous
+        </button>
+        <span id="paginationInfo" class="text-xs sm:text-sm font-medium text-slate-600">Page 1</span>
+        <button id="nextPageBtn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 disabled:opacity-40 transition">
+          Next &rarr;
+        </button>
+      </div>
+
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-xs sm:text-sm text-amber-900">
+        <strong>Coming in Step 4:</strong> Packaging this web app for the <strong>Google Play Store</strong> (Capacitor / PWABuilder) and connecting Firebase for live OTP auth &amp; cloud storage.
+      </div>
+    </section>
+
+    <!-- JSON Import Modal -->
+    <div id="importModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-xl space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-bold text-slate-900">Import Questions (JSON)</h3>
+          <button id="closeImportModalBtn" type="button" class="text-slate-400 hover:text-slate-700 text-xl font-bold leading-none">&times;</button>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-600">
+          Instead of typing 50,000 questions into code, upload or paste a JSON file with up to 50 questions per section.
+        </p>
+        <div id="importAlert" class="hidden rounded-xl p-3 text-xs border"></div>
+        <div class="flex flex-wrap gap-2">
+          <label class="cursor-pointer px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition">
+            Upload .json File
+            <input id="jsonFileInput" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+          <button id="downloadTemplateBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+            Download Sample JSON Template
+          </button>
+        </div>
+        <div>
+          <label for="jsonPasteInput" class="block text-xs font-semibold text-slate-700 mb-1">Or Paste JSON Here</label>
+          <textarea id="jsonPasteInput" rows="6" placeholder='[{"sectionNumber": 3, "questions": [{"question": "...", "options": ["A","B","C","D"], "correctIndex": 0, "fact": "..."}]}]' class="w-full p-3 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button id="cancelImportBtn" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">
+            Cancel
+          </button>
+          <button id="applyJsonBtn" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white">
+            Load Into App
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Screen 2: Quiz Arena -->
+    <section id="quizScreen" class="hidden space-y-5">
+      <!-- Top Stats Bar -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p id="quizSectionTitle" class="text-xs font-semibold uppercase tracking-wider text-indigo-600"></p>
+            <p id="questionCounter" class="text-sm font-semibold text-slate-700"></p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="scoreBadge" class="inline-flex items-center px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              Score: 0
+            </span>
+            <span id="timerBadge" class="inline-flex items-center px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 min-w-[68px] justify-center">
+              15s
+            </span>
+          </div>
+        </div>
+        <!-- Timer Progress Bar -->
+        <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+          <div id="timerBar" class="h-full bg-indigo-600 transition-all duration-1000 ease-linear" style="width: 100%"></div>
+        </div>
+      </div>
+
+      <!-- Question Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5">
+        <h2 id="questionText" class="text-lg sm:text-xl font-bold text-slate-900 leading-snug"></h2>
+        <div id="optionsContainer" class="space-y-3"></div>
+
+        <!-- Feedback Box -->
+        <div id="feedbackBox" class="hidden rounded-xl p-4 text-sm border"></div>
+
+        <!-- Next Button -->
+        <div class="flex justify-end pt-1">
+          <button id="nextBtn" type="button" class="hidden w-full sm:w-auto px-5 py-2.5 rounded-xl font-semibold text-sm bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">
+            Next Question &rarr;
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screen 3: Results Summary -->
+    <section id="resultScreen" class="hidden">
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm text-center space-y-6">
+        <div class="space-y-2">
+          <span class="inline-block text-xs font-semibold uppercase tracking-wider bg-indigo-50 text-indigo-700 px-3 py-1 rounded-full">
+            Section Complete
+          </span>
+          <h2 id="resultSectionTitle" class="text-xl sm:text-2xl font-bold text-slate-900"></h2>
+          <p id="resultMessage" class="text-sm text-slate-600"></p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3">
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+            <p class="text-xs text-emerald-700 font-medium">Correct</p>
+            <p id="resCorrect" class="text-2xl font-extrabold text-emerald-800 mt-0.5">0</p>
+          </div>
+          <div class="bg-rose-50 border border-rose-200 rounded-xl p-3">
+            <p class="text-xs text-rose-700 font-medium">Wrong</p>
+            <p id="resWrong" class="text-2xl font-extrabold text-rose-800 mt-0.5">0</p>
+          </div>
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-3">
+            <p class="text-xs text-amber-700 font-medium">Time Up</p>
+            <p id="resTimeout" class="text-2xl font-extrabold text-amber-800 mt-0.5">0</p>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+          <p class="text-xs uppercase tracking-wider text-slate-500 font-semibold">Final Score</p>
+          <p id="resFinalScore" class="text-3xl font-extrabold text-indigo-700 mt-1"></p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3 justify-center">
+          <button id="retryBtn" type="button" class="px-5 py-2.5 rounded-xl font-semibold text-sm bg-indigo-600 hover:bg-indigo-700 text-white transition">
+            Play Section Again
+          </button>
+          <button id="backHomeBtn" type="button" class="px-5 py-2.5 rounded-xl font-semibold text-sm bg-slate-100 hover:bg-slate-200 text-slate-800 transition">
+            Choose Another Section
+          </button>
+        </div>
+      </div>
+    </section>
+    <!-- Screen 4: Admin Dashboard -->
+    <section id="adminScreen" class="hidden space-y-6">
+      <div class="bg-slate-900 text-white rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <span class="inline-block text-xs font-semibold uppercase tracking-wider bg-amber-400/20 text-amber-300 px-2.5 py-1 rounded-full mb-2">
+            Admin Dashboard
+          </span>
+          <h2 class="text-xl sm:text-2xl font-bold">Manage Questions &amp; Monitor Activity</h2>
+          <p class="text-slate-300 text-xs sm:text-sm mt-1">Add individual questions to any section (1&ndash;1,000) or monitor player stats.</p>
+        </div>
+        <button id="adminBulkImportBtn" type="button" class="shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-400 hover:bg-amber-300 text-slate-900 transition">
+          + Bulk JSON Import
+        </button>
+      </div>
+
+      <!-- Firebase Backend Status Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <span id="fbStatusDot" class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+            <h3 id="fbStatusTitle" class="text-sm font-bold text-slate-900">Backend: Local Demo Mode (Browser Storage)</h3>
+          </div>
+          <p class="text-xs text-slate-600">
+            Firebase SDK is wired up. To go live on the Play Store, paste your <code class="bg-slate-100 px-1 py-0.5 rounded">FIREBASE_CONFIG</code> object in the script and enable <strong>Cloud Firestore</strong> + <strong>Phone Auth</strong> in Firebase Console.
+          </p>
+        </div>
+        <button id="fbSyncNowBtn" type="button" class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition">
+          Sync to Cloud
+        </button>
+      </div>
+
+      <!-- Monitoring KPIs -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <p class="text-xs text-slate-500 font-medium">Registered Players</p>
+          <p id="admTotalUsers" class="text-2xl font-extrabold text-indigo-700 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <p class="text-xs text-slate-500 font-medium">Active Sections</p>
+          <p id="admActiveSections" class="text-2xl font-extrabold text-emerald-700 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <p class="text-xs text-slate-500 font-medium">Total Questions</p>
+          <p id="admTotalQuestions" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <p class="text-xs text-slate-500 font-medium">Quiz Attempts</p>
+          <p id="admTotalAttempts" class="text-2xl font-extrabold text-amber-600 mt-1">0</p>
+        </div>
+      </div>
+
+      <!-- Create New Section Form -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold text-slate-900">Add a New Section</h3>
+          <p class="text-xs text-slate-500">Create a new section beyond the initial 1,000 slots with your own topic and timer.</p>
+        </div>
+        <div id="adminSectionAlert" class="hidden rounded-xl p-3 text-xs sm:text-sm border"></div>
+        <form id="adminAddSectionForm" class="space-y-3">
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label for="newSecTitle" class="block text-xs font-semibold text-slate-700 mb-1">Section Title</label>
+              <input id="newSecTitle" type="text" placeholder="e.g., Indian Railways &amp; Ports" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="newSecCategory" class="block text-xs font-semibold text-slate-700 mb-1">Category</label>
+              <select id="newSecCategory" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+            </div>
+          </div>
+          <div class="grid sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-2">
+              <label for="newSecDesc" class="block text-xs font-semibold text-slate-700 mb-1">Short Description</label>
+              <input id="newSecDesc" type="text" placeholder="Topics covered in this section..." required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="newSecTimer" class="block text-xs font-semibold text-slate-700 mb-1">Timer (sec/question)</label>
+              <input id="newSecTimer" type="number" min="5" max="120" value="15" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+          <button type="submit" class="w-full sm:w-auto px-5 py-2.5 rounded-xl font-semibold text-sm bg-emerald-600 hover:bg-emerald-700 text-white transition">
+            + Create Section
+          </button>
+        </form>
+      </div>
+
+      <!-- Add / Edit / Delete Questions -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+        <div>
+          <h3 id="admQFormHeading" class="text-base sm:text-lg font-bold text-slate-900">Manage Questions</h3>
+          <p class="text-xs text-slate-500">Select a section to add the next question, or edit/delete existing questions below.</p>
+        </div>
+
+        <div id="adminAddAlert" class="hidden rounded-xl p-3 text-xs sm:text-sm border"></div>
+
+        <form id="adminAddQuestionForm" class="space-y-4">
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label for="admSectionNum" class="block text-xs font-semibold text-slate-700 mb-1">Section Number</label>
+              <input id="admSectionNum" type="number" min="1" value="1" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <p id="admSectionPreview" class="text-xs text-indigo-600 mt-1 font-medium"></p>
+            </div>
+            <div>
+              <label for="admCorrectIdx" class="block text-xs font-semibold text-slate-700 mb-1">Correct Option</label>
+              <select id="admCorrectIdx" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="0">Option A</option>
+                <option value="1">Option B</option>
+                <option value="2">Option C</option>
+                <option value="3">Option D</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="admQuestionText" class="block text-xs font-semibold text-slate-700 mb-1">Question</label>
+            <input id="admQuestionText" type="text" placeholder="Enter your Indian Static GK question..." required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div class="grid sm:grid-cols-2 gap-3">
+            <input id="admOptA" type="text" placeholder="Option A" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input id="admOptB" type="text" placeholder="Option B" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input id="admOptC" type="text" placeholder="Option C" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input id="admOptD" type="text" placeholder="Option D" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div>
+            <label for="admFactText" class="block text-xs font-semibold text-slate-700 mb-1">Explanation / Fact (shown after answering)</label>
+            <input id="admFactText" type="text" placeholder="Short 1-line explanation..." required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button id="admSubmitQBtn" type="submit" class="w-full sm:w-auto px-5 py-2.5 rounded-xl font-semibold text-sm bg-indigo-600 hover:bg-indigo-700 text-white transition">
+              + Add Question to Section
+            </button>
+            <button id="admCancelEditBtn" type="button" class="hidden w-full sm:w-auto px-4 py-2.5 rounded-xl font-semibold text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+              Cancel Edit
+            </button>
+          </div>
+        </form>
+
+        <!-- Existing Questions in Selected Section -->
+        <div class="border-t border-slate-200 pt-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 id="admQuestionsListHeading" class="text-sm font-bold text-slate-800">Questions in Section 1</h4>
+          </div>
+          <div id="admQuestionsList" class="space-y-2.5"></div>
+        </div>
+      </div>
+
+      <!-- Player Activity Monitor -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-3">
+        <h3 class="text-base sm:text-lg font-bold text-slate-900">Registered Players &amp; Activity</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500">
+                <th class="py-2 pr-3 font-semibold">Name</th>
+                <th class="py-2 pr-3 font-semibold">Mobile</th>
+                <th class="py-2 pr-3 font-semibold">Sections Played</th>
+                <th class="py-2 font-semibold">Total Best Score</th>
+              </tr>
+            </thead>
+            <tbody id="admPlayersTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer with Privacy Policy -->
+  <footer class="border-t border-slate-200 bg-white py-3 px-4 text-center text-xs text-slate-500">
+    <span>Indian Static GK Quiz</span> &bull;
+    <button id="openPrivacyBtn" type="button" class="text-indigo-600 hover:text-indigo-800 font-medium underline">
+      Privacy Policy
+    </button>
+  </footer>
+
+  <!-- Privacy Policy Modal -->
+  <div id="privacyModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-xl space-y-4 max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-slate-900">Privacy Policy</h3>
+        <button id="closePrivacyBtn" type="button" class="text-slate-400 hover:text-slate-700 text-xl font-bold leading-none">&times;</button>
+      </div>
+      <div class="space-y-3 text-xs sm:text-sm text-slate-600 leading-relaxed">
+        <p><strong>1. Information We Collect:</strong> When you register, we collect your name and 10-digit mobile number to create your player profile, save your quiz scores, and support password recovery.</p>
+        <p><strong>2. How We Use Your Data:</strong> Your details are used solely to authenticate your account and display your quiz progress across Indian Static GK sections. We do not sell or share your personal information with third parties.</p>
+        <p><strong>3. Data Storage &amp; Deletion:</strong> Account and score data is stored securely in your device storage or configured cloud database. You may request account deletion at any time by contacting the app administrator.</p>
+      </div>
+      <div class="flex justify-end">
+        <button id="okPrivacyBtn" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 0. FIREBASE CONFIGURATION (Step 1 Backend Wiring)
+    // Paste your Firebase project config from Firebase Console -> Project Settings to switch from Local Demo Mode to Cloud Firestore.
+    const FIREBASE_CONFIG = {
+      apiKey: '',
+      authDomain: '',
+      projectId: '',
+      storageBucket: '',
+      messagingSenderId: '',
+      appId: ''
+    };
+
+    let fbAuth = null;
+    let fbDb = null;
+    let isFirebaseActive = false;
+
+    function initFirebaseBackend() {
+      const badge = document.getElementById('backendModeBadge');
+      const dot = document.getElementById('fbStatusDot');
+      const title = document.getElementById('fbStatusTitle');
+      try {
+        if (FIREBASE_CONFIG.apiKey && typeof firebase !== 'undefined') {
+          if (!firebase.apps.length) {
+            firebase.initializeApp(FIREBASE_CONFIG);
+          }
+          fbAuth = firebase.auth();
+          fbDb = firebase.firestore();
+          isFirebaseActive = true;
+          if (badge) {
+            badge.textContent = 'Firebase Live';
+            badge.className = 'font-semibold text-emerald-700';
+          }
+          if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+          if (title) title.textContent = 'Backend: Connected to Firebase Cloud';
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    }
+
+    async function syncSectionToCloud(sec) {
+      if (!isFirebaseActive || !fbDb || !sec) return;
+      try {
+        await fbDb.collection('gk_sections').doc(String(sec.sectionNumber)).set({
+          sectionNumber: sec.sectionNumber,
+          title: sec.title,
+          category: sec.category,
+          description: sec.description,
+          timePerQuestion: sec.timePerQuestion,
+          targetCount: sec.targetCount,
+          questions: sec.questions
+        });
+      } catch (e) {}
+    }
+
+    async function loadSectionsFromCloud() {
+      if (!isFirebaseActive || !fbDb) return;
+      try {
+        const snap = await fbDb.collection('gk_sections').get();
+        snap.forEach((doc) => {
+          const data = doc.data();
+          const existing = ALL_SECTIONS.find((s) => s.sectionNumber === Number(data.sectionNumber));
+          if (existing) {
+            existing.questions = Array.isArray(data.questions) ? data.questions : existing.questions;
+            if (data.title) existing.title = data.title;
+            if (data.description) existing.description = data.description;
+          } else {
+            ALL_SECTIONS.push({
+              id: `section-${data.sectionNumber}`,
+              sectionNumber: Number(data.sectionNumber),
+              category: data.category || 'National Symbols',
+              title: data.title || `Section ${data.sectionNumber}`,
+              description: data.description || '',
+              timePerQuestion: data.timePerQuestion || 15,
+              targetCount: data.targetCount || 50,
+              questions: Array.isArray(data.questions) ? data.questions : []
+            });
+          }
+        });
+        renderSections();
+      } catch (e) {}
+    }
+
+    async function syncProgressToCloud(mobile, sectionId, record) {
+      if (!isFirebaseActive || !fbDb || !mobile) return;
+      try {
+        await fbDb.collection('gk_users').doc(mobile).set({
+          progress: { [sectionId]: record }
+        }, { merge: true });
+      } catch (e) {}
+    }
+
+    // 1. DATA: Each section is an object in an array (easy to scale to 50 questions x 1000 sections later)
+    const QUIZ_SECTIONS = [
+      {
+        id: 'national-symbols',
+        title: 'Section 1: National Symbols of India',
+        description: 'Test your knowledge of India’s official national animal, bird, flower, tree, and song.',
+        timePerQuestion: 15,
+        questions: [
+          {
+            question: 'Which animal is the National Animal of India?',
+            options: ['Asiatic Lion', 'Royal Bengal Tiger', 'Indian Elephant', 'Snow Leopard'],
+            correctIndex: 1,
+            fact: 'The Royal Bengal Tiger is the National Animal of India (chosen in 1973).'
+          },
+          {
+            question: 'Which bird is the National Bird of India?',
+            options: ['Indian Peacock', 'Great Indian Bustard', 'Sarus Crane', 'Kingfisher'],
+            correctIndex: 0,
+            fact: 'The Indian Peacock (Pavo cristatus) is the National Bird of India.'
+          },
+          {
+            question: 'Which flower is the National Flower of India?',
+            options: ['Marigold', 'Rose', 'Lotus', 'Jasmine'],
+            correctIndex: 2,
+            fact: 'The Lotus is the National Flower of India, symbolizing purity and spirituality.'
+          },
+          {
+            question: 'Which tree is recognized as the National Tree of India?',
+            options: ['Neem Tree', 'Peepal Tree', 'Indian Banyan', 'Ashoka Tree'],
+            correctIndex: 2,
+            fact: 'The Indian Banyan tree is the National Tree of India.'
+          },
+          {
+            question: 'Which song is the National Song of India?',
+            options: ['Jana Gana Mana', 'Vande Mataram', 'Saare Jahan Se Accha', 'Ae Mere Watan Ke Logon'],
+            correctIndex: 1,
+            fact: 'Vande Mataram is the National Song of India, while Jana Gana Mana is the National Anthem.'
+          }
+        ]
+      },
+      {
+        id: 'geography-superlatives',
+        title: 'Section 2: Geography & Superlatives',
+        description: 'Highest peaks, longest rivers, largest states, dams, and national honors.',
+        timePerQuestion: 15,
+        questions: [
+          {
+            question: 'Which is the highest mountain peak located in India?',
+            options: ['Nanda Devi', 'Kangchenjunga', 'Kamet', 'Trisul'],
+            correctIndex: 1,
+            fact: 'Kangchenjunga (8,586 m) in Sikkim is the highest mountain peak located in India.'
+          },
+          {
+            question: 'Which is the longest river in India?',
+            options: ['Godavari', 'Yamuna', 'Ganga', 'Narmada'],
+            correctIndex: 2,
+            fact: 'The Ganga (about 2,525 km) is the longest river in India.'
+          },
+          {
+            question: 'Which is the largest state in India by area?',
+            options: ['Madhya Pradesh', 'Maharashtra', 'Rajasthan', 'Uttar Pradesh'],
+            correctIndex: 2,
+            fact: 'Rajasthan is India’s largest state by area, while Goa is the smallest.'
+          },
+          {
+            question: 'Which is the longest dam in India?',
+            options: ['Tehri Dam', 'Bhakra Dam', 'Sardar Sarovar Dam', 'Hirakud Dam'],
+            correctIndex: 3,
+            fact: 'Hirakud Dam across the Mahanadi River in Odisha is the longest dam in India.'
+          },
+          {
+            question: 'Which is the highest civilian award in India?',
+            options: ['Padma Vibhushan', 'Bharat Ratna', 'Padma Bhushan', 'Param Vir Chakra'],
+            correctIndex: 1,
+            fact: 'The Bharat Ratna is India’s highest civilian award.'
+          }
+        ]
+      }
+    ];
+
+    const GK_CATEGORIES = [
+      'National Symbols',
+      'Indian Geography',
+      'History & Freedom Struggle',
+      'Polity & Constitution',
+      'Awards & Honors',
+      'Art, Dance & Architecture',
+      'Science, Space & Defence',
+      'Economy & Banking',
+      'Sports & Trophies',
+      'Books, Authors & Days'
+    ];
+
+    const EXTRA_SECTION_QUESTIONS = {
+      3: [
+        {
+          question: 'Where did the Revolt of 1857 (India’s First War of Independence) begin on May 10, 1857?',
+          options: ['Kanpur', 'Meerut', 'Jhansi', 'Lucknow'],
+          correctIndex: 1,
+          fact: 'The Revolt of 1857 began at Meerut on May 10, 1857, before spreading to Delhi and beyond.'
+        },
+        {
+          question: 'In which year was the Quit India Movement launched by Mahatma Gandhi?',
+          options: ['1930', '1935', '1942', '1945'],
+          correctIndex: 2,
+          fact: 'The Quit India Movement (August Kranti) was launched on 8 August 1942.'
+        },
+        {
+          question: 'From which place did Mahatma Gandhi begin the Dandi March on March 12, 1930?',
+          options: ['Sabarmati Ashram', 'Champaran', 'Bardoli', 'Wardha'],
+          correctIndex: 0,
+          fact: 'Mahatma Gandhi marched from Sabarmati Ashram to Dandi to break the British salt tax.'
+        },
+        {
+          question: 'Which date was declared as Poorna Swarajya Day by the Indian National Congress in 1930?',
+          options: ['15 August 1930', '26 January 1930', '2 October 1930', '12 March 1930'],
+          correctIndex: 1,
+          fact: '26 January 1930 was declared Poorna Swarajya (total independence) Day.'
+        },
+        {
+          question: 'The Gandhi-Irwin Pact was signed in which year?',
+          options: ['1928', '1931', '1935', '1940'],
+          correctIndex: 1,
+          fact: 'The Gandhi-Irwin Pact was signed in 1931 during the Civil Disobedience Movement.'
+        }
+      ],
+      4: [
+        {
+          question: 'Who is known as the Father of the Indian Constitution?',
+          options: ['Dr. Rajendra Prasad', 'Dr. B. R. Ambedkar', 'Jawaharlal Nehru', 'B. N. Rau'],
+          correctIndex: 1,
+          fact: 'Dr. B. R. Ambedkar, Chairman of the Drafting Committee, is known as the Father of the Indian Constitution.'
+        },
+        {
+          question: 'When was the Constitution of India adopted by the Constituent Assembly?',
+          options: ['26 January 1950', '15 August 1947', '26 November 1949', '9 December 1946'],
+          correctIndex: 2,
+          fact: 'The Constitution was adopted on 26 November 1949 and came into force on 26 January 1950.'
+        },
+        {
+          question: 'Who handwrote the original Constitution of India in calligraphy?',
+          options: ['Nandalal Bose', 'Prem Behari Narain Raizada', 'K. M. Munshi', 'Sardar Patel'],
+          correctIndex: 1,
+          fact: 'Prem Behari Narain Raizada handwrote the Constitution, and Shantiniketan artists led by Nandalal Bose decorated it.'
+        },
+        {
+          question: 'How many Schedules did the Constitution of India originally have when it commenced?',
+          options: ['8 Schedules', '10 Schedules', '12 Schedules', '14 Schedules'],
+          correctIndex: 0,
+          fact: 'At commencement, the Constitution had 395 Articles, 22 Parts, and 8 Schedules.'
+        },
+        {
+          question: 'Which Article of the Indian Constitution provides the Right to Constitutional Remedies?',
+          options: ['Article 14', 'Article 19', 'Article 21', 'Article 32'],
+          correctIndex: 3,
+          fact: 'Article 32 guarantees the Right to Constitutional Remedies.'
+        }
+      ],
+      5: [
+        {
+          question: 'Which is India’s highest official award in the field of cinema?',
+          options: ['Filmfare Award', 'Dadasaheb Phalke Award', 'Sangeet Natak Akademi Award', 'Padma Shri'],
+          correctIndex: 1,
+          fact: 'The Dadasaheb Phalke Award is India’s highest award in cinema, presented at the National Film Awards.'
+        },
+        {
+          question: 'In which year was the Dadasaheb Phalke Award instituted?',
+          options: ['1954', '1969', '1975', '1982'],
+          correctIndex: 1,
+          fact: 'The Dadasaheb Phalke Award was instituted in 1969, the birth centenary year of Dhundiraj Govind Phalke.'
+        },
+        {
+          question: 'Which award is presented for outstanding contribution to Indian literature?',
+          options: ['Jnanpith Award', 'Kalinga Prize', 'Shanti Swarup Bhatnagar Award', 'Arjuna Award'],
+          correctIndex: 0,
+          fact: 'The Jnanpith Award (and Vyas Samman) are premier awards in Indian literature.'
+        },
+        {
+          question: 'Which is India’s highest wartime military gallantry award?',
+          options: ['Ashoka Chakra', 'Param Vir Chakra', 'Maha Vir Chakra', 'Shaurya Chakra'],
+          correctIndex: 1,
+          fact: 'Param Vir Chakra is the highest wartime gallantry award, while Ashoka Chakra is the highest in peacetime.'
+        },
+        {
+          question: 'Which is India’s highest sporting honour?',
+          options: ['Arjuna Award', 'Dronacharya Award', 'Major Dhyan Chand Khel Ratna Award', 'MAKA Trophy'],
+          correctIndex: 2,
+          fact: 'The Major Dhyan Chand Khel Ratna Award is India’s highest sporting honour.'
+        }
+      ],
+      6: [
+        {
+          question: 'Bharatanatyam is a classical dance form originating from which Indian state?',
+          options: ['Kerala', 'Tamil Nadu', 'Karnataka', 'Odisha'],
+          correctIndex: 1,
+          fact: 'Bharatanatyam is a classical dance form from Tamil Nadu.'
+        },
+        {
+          question: 'Kathakali and Mohiniyattam are classical dance forms of which state?',
+          options: ['Kerala', 'Andhra Pradesh', 'Tamil Nadu', 'Manipur'],
+          correctIndex: 0,
+          fact: 'Both Kathakali and Mohiniyattam are classical dance forms of Kerala.'
+        },
+        {
+          question: 'Kuchipudi is a classical dance form associated with which state?',
+          options: ['Assam', 'Odisha', 'Andhra Pradesh', 'Maharashtra'],
+          correctIndex: 2,
+          fact: 'Kuchipudi is the classical dance form of Andhra Pradesh.'
+        },
+        {
+          question: 'Sattriya is a classical dance form recognized from which state?',
+          options: ['Manipur', 'Assam', 'West Bengal', 'Tripura'],
+          correctIndex: 1,
+          fact: 'Sattriya is one of India’s eight recognized classical dances, originating in Assam.'
+        },
+        {
+          question: 'Which classical dance form comes from the state of Odisha?',
+          options: ['Kathak', 'Manipuri', 'Odissi', 'Kuchipudi'],
+          correctIndex: 2,
+          fact: 'Odissi is the classical dance form of Odisha.'
+        }
+      ],
+      7: [
+        {
+          question: 'What was the name of India’s first satellite launched into space?',
+          options: ['Bhaskara-I', 'Rohini', 'Aryabhata', 'INSAT-1A'],
+          correctIndex: 2,
+          fact: 'Aryabhata, India’s first satellite, was designed by ISRO and launched on April 19, 1975.'
+        },
+        {
+          question: 'Who is regarded as the Father of the Indian Space Program?',
+          options: ['Dr. A. P. J. Abdul Kalam', 'Dr. Vikram Sarabhai', 'Satish Dhawan', 'Homi J. Bhabha'],
+          correctIndex: 1,
+          fact: 'Dr. Vikram Sarabhai is regarded as the Father of the Indian Space Program.'
+        },
+        {
+          question: 'On which date is National Science Day celebrated in India every year?',
+          options: ['15 January', '28 February', '11 May', '22 December'],
+          correctIndex: 1,
+          fact: 'National Science Day is celebrated on 28 February to mark the discovery of the Raman Effect in 1928.'
+        },
+        {
+          question: 'In which year did Sir C. V. Raman win the Nobel Prize in Physics for the Raman Effect?',
+          options: ['1928', '1930', '1935', '1954'],
+          correctIndex: 1,
+          fact: 'Sir C. V. Raman won the Nobel Prize in Physics in 1930.'
+        },
+        {
+          question: 'In which year was India’s first satellite Aryabhata launched?',
+          options: ['1969', '1972', '1975', '1980'],
+          correctIndex: 2,
+          fact: 'Aryabhata was launched on April 19, 1975.'
+        }
+      ],
+      8: [
+        {
+          question: 'When was the Reserve Bank of India (RBI) established?',
+          options: ['1 April 1935', '1 January 1949', '1 July 1955', '15 August 1947'],
+          correctIndex: 0,
+          fact: 'The RBI commenced operations on 1 April 1935 under the RBI Act, 1934.'
+        },
+        {
+          question: 'On which date was the Reserve Bank of India nationalised?',
+          options: ['1 April 1935', '1 January 1949', '19 July 1969', '1 July 1955'],
+          correctIndex: 1,
+          fact: 'The Reserve Bank of India was nationalised with effect from 1 January 1949.'
+        },
+        {
+          question: 'Who was the first Governor of the Reserve Bank of India?',
+          options: ['C. D. Deshmukh', 'Sir Osborne Smith', 'Benegal Rama Rau', 'Raghuram Rajan'],
+          correctIndex: 1,
+          fact: 'Sir Osborne Smith served as the first Governor of the RBI from 1935 to 1937.'
+        },
+        {
+          question: 'Which bank was nationalised and renamed the State Bank of India (SBI) in 1955?',
+          options: ['Bank of Bengal', 'Imperial Bank of India', 'Punjab National Bank', 'Allahabad Bank'],
+          correctIndex: 1,
+          fact: 'The Imperial Bank of India was nationalised and renamed State Bank of India in July 1955.'
+        },
+        {
+          question: 'The RBI was established based on the recommendations of which commission?',
+          options: ['Sarkaria Commission', 'Hilton Young Commission', 'Narasimham Committee', 'Kelkar Committee'],
+          correctIndex: 1,
+          fact: 'The RBI was created on the recommendations of the Hilton Young Commission (1926).'
+        }
+      ],
+      9: [
+        {
+          question: 'The Santosh Trophy and Durand Cup are associated with which sport?',
+          options: ['Hockey', 'Cricket', 'Football', 'Badminton'],
+          correctIndex: 2,
+          fact: 'Durand Cup, Santosh Trophy, and Rovers Cup are major Football tournaments in India.'
+        },
+        {
+          question: 'The Ranji Trophy and Duleep Trophy are associated with which sport?',
+          options: ['Football', 'Cricket', 'Tennis', 'Hockey'],
+          correctIndex: 1,
+          fact: 'Both Ranji Trophy and Duleep Trophy are premier domestic Cricket tournaments in India.'
+        },
+        {
+          question: 'The Sultan Azlan Shah Cup is associated with which sport?',
+          options: ['Hockey', 'Football', 'Kabaddi', 'Chess'],
+          correctIndex: 0,
+          fact: 'The Sultan Azlan Shah Cup is an international men’s field Hockey tournament.'
+        },
+        {
+          question: 'Who was India’s first Chess Grandmaster?',
+          options: ['Pentala Harikrishna', 'Viswanathan Anand', 'R. Praggnanandhaa', 'D. Gukesh'],
+          correctIndex: 1,
+          fact: 'Viswanathan Anand was India’s first Grandmaster and a five-time World Chess Champion.'
+        },
+        {
+          question: 'Which two teams contest the Irani Cup in Indian cricket?',
+          options: ['North Zone vs South Zone', 'Ranji Trophy Champion vs Rest of India', 'Mumbai vs Karnataka', 'India A vs India B'],
+          correctIndex: 1,
+          fact: 'The Irani Cup is played between the reigning Ranji Trophy champion and a Rest of India team.'
+        }
+      ],
+      10: [
+        {
+          question: 'Who wrote the famous collection of poems "Gitanjali"?',
+          options: ['Bankim Chandra Chatterjee', 'Rabindranath Tagore', 'Sarojini Naidu', 'Munshi Premchand'],
+          correctIndex: 1,
+          fact: 'Gitanjali was written by Rabindranath Tagore.'
+        },
+        {
+          question: 'In which year did the Government of India declare 28 February as National Science Day?',
+          options: ['1950', '1975', '1986', '1999'],
+          correctIndex: 2,
+          fact: 'The Government of India declared 28 February as National Science Day in 1986.'
+        },
+        {
+          question: 'In which year was the Rajiv Gandhi Khel Ratna Award renamed the Major Dhyan Chand Khel Ratna Award?',
+          options: ['2018', '2020', '2021', '2023'],
+          correctIndex: 2,
+          fact: 'The Khel Ratna Award was renamed after Major Dhyan Chand in 2021.'
+        },
+        {
+          question: 'What does BCCI stand for in Indian cricket?',
+          options: ['Board of Cricket Council in India', 'Board of Control for Cricket in India', 'Bureau of Cricket Clubs of India', 'Board of Central Cricket in India'],
+          correctIndex: 1,
+          fact: 'BCCI stands for Board of Control for Cricket in India.'
+        },
+        {
+          question: 'Which award honours excellence in sports coaching in India?',
+          options: ['Arjuna Award', 'Dronacharya Award', 'Dhyan Chand Award', 'Padma Bhushan'],
+          correctIndex: 1,
+          fact: 'The Dronacharya Award honours excellence in sports coaching.'
+        }
+      ]
+    };
+
+    // Build 1,000-section catalog (Sections 1-10 cover all 10 GK categories; 11-1,000 are JSON slots)
+    function buildSectionCatalog() {
+      const catalog = [];
+      // Seed Section 1 & 2 from our verified starter data
+      catalog.push({
+        ...QUIZ_SECTIONS[0],
+        sectionNumber: 1,
+        category: 'National Symbols',
+        targetCount: 50
+      });
+      catalog.push({
+        ...QUIZ_SECTIONS[1],
+        sectionNumber: 2,
+        category: 'Indian Geography',
+        targetCount: 50
+      });
+
+      for (let num = 3; num <= 1000; num++) {
+        const cat = GK_CATEGORIES[(num - 1) % GK_CATEGORIES.length];
+        const starterQuestions = EXTRA_SECTION_QUESTIONS[num] || [];
+        catalog.push({
+          id: `section-${num}`,
+          sectionNumber: num,
+          category: cat,
+          title: `Section ${num}: ${cat}`,
+          description: starterQuestions.length > 0
+            ? `Starter ${cat} quiz (${starterQuestions.length} verified questions ready; expandable to 50).`
+            : `50-question practice set for ${cat} (Set #${Math.ceil(num / GK_CATEGORIES.length)}).`,
+          timePerQuestion: 15,
+          targetCount: 50,
+          questions: starterQuestions
+        });
+      }
+      return catalog;
+    }
+
+    const ALL_SECTIONS = buildSectionCatalog();
+    const PAGE_SIZE = 10;
+
+    // 2. STATE: Tracks logged-in user + active quiz section, question, score, and timer
+    const state = {
+      currentUser: null,
+      activeSection: null,
+      currentIndex: 0,
+      score: 0,
+      wrongCount: 0,
+      timeoutCount: 0,
+      timeLeft: 15,
+      timerId: null,
+      answered: false,
+      searchQuery: '',
+      selectedCategory: 'ALL',
+      currentPage: 1
+    };
+
+    // In-memory fallback if localStorage is restricted
+    let memoryUsers = [
+      { name: 'Demo Player', mobile: '9876543210', password: '1234', isAdmin: false },
+      { name: 'Admin', mobile: '9999999999', password: 'admin123', isAdmin: true }
+    ];
+    const USERS_KEY = 'gk_quiz_users_v2';
+    const SESSION_KEY = 'gk_quiz_session_v1';
+    const PROGRESS_KEY = 'gk_quiz_progress_v1';
+    const CUSTOM_Q_KEY = 'gk_quiz_custom_questions_v1';
+    const SECTION_OVERRIDES_KEY = 'gk_quiz_section_overrides_v1';
+    const CUSTOM_SECTIONS_KEY = 'gk_quiz_custom_sections_v1';
+    let editingQuestionIndex = null;
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function playTone(type) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContext) return;
+          audioCtx = new AudioContext();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'correct') {
+          // Crisp "tick" sound followed by a gentle "done" tone
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(1300, now);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+          osc.start(now);
+          osc.stop(now + 0.04);
+
+          const doneOsc = audioCtx.createOscillator();
+          const doneGain = audioCtx.createGain();
+          doneOsc.connect(doneGain);
+          doneGain.connect(audioCtx.destination);
+          doneOsc.type = 'sine';
+          doneOsc.frequency.setValueAtTime(587.33, now + 0.055);
+          doneOsc.frequency.setValueAtTime(880.0, now + 0.14);
+          doneGain.gain.setValueAtTime(0.001, now + 0.055);
+          doneGain.gain.linearRampToValueAtTime(0.13, now + 0.07);
+          doneGain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+          doneOsc.start(now + 0.055);
+          doneOsc.stop(now + 0.37);
+        } else if (type === 'wrong') {
+          // Two-pulse warning tone
+          osc.type = 'sawtooth';
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.value = 650;
+          osc.disconnect();
+          osc.connect(filter);
+          filter.connect(gain);
+
+          osc.frequency.setValueAtTime(300, now);
+          osc.frequency.setValueAtTime(220, now + 0.13);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.setValueAtTime(0.02, now + 0.11);
+          gain.gain.setValueAtTime(0.13, now + 0.13);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+          osc.start(now);
+          osc.stop(now + 0.33);
+        } else if (type === 'finish') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.1);
+          osc.frequency.setValueAtTime(783.99, now + 0.2);
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+          osc.start(now);
+          osc.stop(now + 0.45);
+        }
+      } catch (e) {}
+    }
+
+    function playClappingAndCongrats(pct) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContext) return;
+          audioCtx = new AudioContext();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        // Synthesize applause using short filtered white-noise bursts
+        const now = audioCtx.currentTime;
+        const clapCount = 14;
+        for (let i = 0; i < clapCount; i++) {
+          const start = now + i * 0.11 + (Math.random() * 0.04);
+          const duration = 0.09;
+          const bufferSize = Math.floor(audioCtx.sampleRate * duration);
+          const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let j = 0; j < bufferSize; j++) {
+            data[j] = (Math.random() * 2 - 1) * Math.exp(-j / (bufferSize * 0.35));
+          }
+          const noise = audioCtx.createBufferSource();
+          noise.buffer = buffer;
+
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.value = 1100 + Math.random() * 600;
+          filter.Q.value = 1.2;
+
+          const gain = audioCtx.createGain();
+          gain.gain.setValueAtTime(0.22, start);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(audioCtx.destination);
+          noise.start(start);
+        }
+      } catch (e) {}
+
+      // Spoken congratulations announcement
+      try {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(`Congratulations on scoring ${pct} percent!`);
+          utter.rate = 1;
+          utter.pitch = 1.05;
+          setTimeout(() => {
+            if (soundEnabled) window.speechSynthesis.speak(utter);
+          }, 500);
+        }
+      } catch (e) {}
+    }
+
+    let memoryProgress = {};
+    function loadUserProgress() {
+      if (!state.currentUser) return {};
+      try {
+        const raw = localStorage.getItem(PROGRESS_KEY);
+        if (raw) {
+          const all = JSON.parse(raw);
+          return all[state.currentUser.mobile] || {};
+        }
+      } catch (e) {}
+      return memoryProgress[state.currentUser.mobile] || {};
+    }
+
+    function saveSectionProgress(sectionId, score, total) {
+      if (!state.currentUser) return;
+      const mobile = state.currentUser.mobile;
+      let all = { ...memoryProgress };
+      try {
+        const raw = localStorage.getItem(PROGRESS_KEY);
+        if (raw) all = JSON.parse(raw);
+      } catch (e) {}
+
+      if (!all[mobile]) all[mobile] = {};
+      const prev = all[mobile][sectionId];
+      const pct = total > 0 ? Math.round((score / total) * 100) : 0;
+      if (!prev || score > prev.bestScore) {
+        all[mobile][sectionId] = {
+          bestScore: score,
+          total: total,
+          bestPct: pct,
+          attempts: prev ? prev.attempts + 1 : 1
+        };
+      } else {
+        all[mobile][sectionId].attempts += 1;
+      }
+      memoryProgress = all;
+      try {
+        localStorage.setItem(PROGRESS_KEY, JSON.stringify(all));
+      } catch (e) {}
+      syncProgressToCloud(mobile, sectionId, all[mobile][sectionId]);
+    }
+
+    function loadUsers() {
+      try {
+        const raw = localStorage.getItem(USERS_KEY);
+        if (raw) return JSON.parse(raw);
+        localStorage.setItem(USERS_KEY, JSON.stringify(memoryUsers));
+      } catch (e) {}
+      return memoryUsers;
+    }
+
+    function saveUsers(users) {
+      memoryUsers = users;
+      try {
+        localStorage.setItem(USERS_KEY, JSON.stringify(users));
+      } catch (e) {}
+    }
+
+    function saveSession(user) {
+      state.currentUser = user;
+      try {
+        if (user) {
+          localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+        } else {
+          localStorage.removeItem(SESSION_KEY);
+        }
+      } catch (e) {}
+    }
+
+    function loadSession() {
+      try {
+        const raw = localStorage.getItem(SESSION_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return null;
+    }
+
+    // 3. DOM ELEMENTS
+    const loginScreen = document.getElementById('loginScreen');
+    const registerScreen = document.getElementById('registerScreen');
+    const forgotScreen = document.getElementById('forgotScreen');
+    const userGreeting = document.getElementById('userGreeting');
+    const logoutBtn = document.getElementById('logoutBtn');
+    const adminBtn = document.getElementById('adminBtn');
+    const adminScreen = document.getElementById('adminScreen');
+    const adminBulkImportBtn = document.getElementById('adminBulkImportBtn');
+    const admTotalUsers = document.getElementById('admTotalUsers');
+    const admActiveSections = document.getElementById('admActiveSections');
+    const admTotalQuestions = document.getElementById('admTotalQuestions');
+    const admTotalAttempts = document.getElementById('admTotalAttempts');
+    const adminAddAlert = document.getElementById('adminAddAlert');
+    const adminAddQuestionForm = document.getElementById('adminAddQuestionForm');
+    const admSectionNum = document.getElementById('admSectionNum');
+    const admSectionPreview = document.getElementById('admSectionPreview');
+    const admCorrectIdx = document.getElementById('admCorrectIdx');
+    const admQuestionText = document.getElementById('admQuestionText');
+    const admOptA = document.getElementById('admOptA');
+    const admOptB = document.getElementById('admOptB');
+    const admOptC = document.getElementById('admOptC');
+    const admOptD = document.getElementById('admOptD');
+    const admFactText = document.getElementById('admFactText');
+    const admPlayersTableBody = document.getElementById('admPlayersTableBody');
+    const adminSectionAlert = document.getElementById('adminSectionAlert');
+    const adminAddSectionForm = document.getElementById('adminAddSectionForm');
+    const newSecTitle = document.getElementById('newSecTitle');
+    const newSecCategory = document.getElementById('newSecCategory');
+    const newSecDesc = document.getElementById('newSecDesc');
+    const newSecTimer = document.getElementById('newSecTimer');
+    const admQFormHeading = document.getElementById('admQFormHeading');
+    const admSubmitQBtn = document.getElementById('admSubmitQBtn');
+    const admCancelEditBtn = document.getElementById('admCancelEditBtn');
+    const admQuestionsListHeading = document.getElementById('admQuestionsListHeading');
+    const admQuestionsList = document.getElementById('admQuestionsList');
+    const soundToggleBtn = document.getElementById('soundToggleBtn');
+    const statSectionsPlayed = document.getElementById('statSectionsPlayed');
+    const statTotalCorrect = document.getElementById('statTotalCorrect');
+    const statBestAccuracy = document.getElementById('statBestAccuracy');
+
+    const loginForm = document.getElementById('loginForm');
+    const loginMobile = document.getElementById('loginMobile');
+    const loginPassword = document.getElementById('loginPassword');
+    const loginAlert = document.getElementById('loginAlert');
+    const goToRegisterBtn = document.getElementById('goToRegisterBtn');
+    const goToForgotBtn = document.getElementById('goToForgotBtn');
+
+    const registerForm = document.getElementById('registerForm');
+    const regName = document.getElementById('regName');
+    const regMobile = document.getElementById('regMobile');
+    const regPassword = document.getElementById('regPassword');
+    const registerAlert = document.getElementById('registerAlert');
+    const backToLoginFromRegBtn = document.getElementById('backToLoginFromRegBtn');
+
+    const forgotForm = document.getElementById('forgotForm');
+    const forgotMobile = document.getElementById('forgotMobile');
+    const forgotNewPassword = document.getElementById('forgotNewPassword');
+    const forgotAlert = document.getElementById('forgotAlert');
+    const backToLoginFromForgotBtn = document.getElementById('backToLoginFromForgotBtn');
+
+    const homeScreen = document.getElementById('homeScreen');
+    const sectionSearchInput = document.getElementById('sectionSearchInput');
+    const categoryFilter = document.getElementById('categoryFilter');
+    const catalogStats = document.getElementById('catalogStats');
+    const pageIndicator = document.getElementById('pageIndicator');
+    const prevPageBtn = document.getElementById('prevPageBtn');
+    const nextPageBtn = document.getElementById('nextPageBtn');
+    const paginationInfo = document.getElementById('paginationInfo');
+
+    const importModal = document.getElementById('importModal');
+    const openImportModalBtn = document.getElementById('openImportModalBtn');
+    const closeImportModalBtn = document.getElementById('closeImportModalBtn');
+    const cancelImportBtn = document.getElementById('cancelImportBtn');
+    const jsonFileInput = document.getElementById('jsonFileInput');
+    const downloadTemplateBtn = document.getElementById('downloadTemplateBtn');
+    const jsonPasteInput = document.getElementById('jsonPasteInput');
+    const applyJsonBtn = document.getElementById('applyJsonBtn');
+    const importAlert = document.getElementById('importAlert');
+    const quizScreen = document.getElementById('quizScreen');
+    const resultScreen = document.getElementById('resultScreen');
+    const homeBtn = document.getElementById('homeBtn');
+    const sectionsList = document.getElementById('sectionsList');
+
+    const quizSectionTitle = document.getElementById('quizSectionTitle');
+    const questionCounter = document.getElementById('questionCounter');
+    const scoreBadge = document.getElementById('scoreBadge');
+    const timerBadge = document.getElementById('timerBadge');
+    const timerBar = document.getElementById('timerBar');
+    const questionText = document.getElementById('questionText');
+    const optionsContainer = document.getElementById('optionsContainer');
+    const feedbackBox = document.getElementById('feedbackBox');
+    const nextBtn = document.getElementById('nextBtn');
+
+    const resultSectionTitle = document.getElementById('resultSectionTitle');
+    const resultMessage = document.getElementById('resultMessage');
+    const resCorrect = document.getElementById('resCorrect');
+    const resWrong = document.getElementById('resWrong');
+    const resTimeout = document.getElementById('resTimeout');
+    const resFinalScore = document.getElementById('resFinalScore');
+    const retryBtn = document.getElementById('retryBtn');
+    const backHomeBtn = document.getElementById('backHomeBtn');
+
+    // 4. FUNCTIONS
+    function clearActiveTimer() {
+      if (state.timerId !== null) {
+        clearInterval(state.timerId);
+        state.timerId = null;
+      }
+    }
+
+    function showAlert(el, message, isError) {
+      el.textContent = message;
+      el.className = isError
+        ? 'rounded-xl p-3 text-xs sm:text-sm border bg-rose-50 border-rose-200 text-rose-800'
+        : 'rounded-xl p-3 text-xs sm:text-sm border bg-emerald-50 border-emerald-200 text-emerald-800';
+      el.classList.remove('hidden');
+    }
+
+    function hideAlerts() {
+      loginAlert.classList.add('hidden');
+      registerAlert.classList.add('hidden');
+      forgotAlert.classList.add('hidden');
+    }
+
+    function showScreen(screen) {
+      loginScreen.classList.add('hidden');
+      registerScreen.classList.add('hidden');
+      forgotScreen.classList.add('hidden');
+      homeScreen.classList.add('hidden');
+      quizScreen.classList.add('hidden');
+      resultScreen.classList.add('hidden');
+      adminScreen.classList.add('hidden');
+      screen.classList.remove('hidden');
+
+      const isLoggedIn = Boolean(state.currentUser);
+      if (isLoggedIn) {
+        userGreeting.textContent = `Hi, ${state.currentUser.name}`;
+        userGreeting.classList.remove('hidden');
+        logoutBtn.classList.remove('hidden');
+        adminBtn.classList.toggle('hidden', !state.currentUser.isAdmin || screen === adminScreen);
+      } else {
+        userGreeting.classList.add('hidden');
+        logoutBtn.classList.add('hidden');
+        adminBtn.classList.add('hidden');
+      }
+
+      if (screen === quizScreen || screen === resultScreen || screen === adminScreen) {
+        homeBtn.classList.remove('hidden');
+      } else {
+        homeBtn.classList.add('hidden');
+      }
+    }
+
+    function populateCategoryFilter() {
+      GK_CATEGORIES.forEach((cat) => {
+        const opt = document.createElement('option');
+        opt.value = cat;
+        opt.textContent = cat;
+        categoryFilter.appendChild(opt);
+
+        const opt2 = document.createElement('option');
+        opt2.value = cat;
+        opt2.textContent = cat;
+        newSecCategory.appendChild(opt2);
+      });
+    }
+
+    function getFilteredSections() {
+      const q = state.searchQuery.trim().toLowerCase();
+      return ALL_SECTIONS.filter((sec) => {
+        const matchesCat = state.selectedCategory === 'ALL' || sec.category === state.selectedCategory;
+        const matchesSearch = !q || sec.title.toLowerCase().includes(q) || sec.category.toLowerCase().includes(q) || String(sec.sectionNumber) === q;
+        return matchesCat && matchesSearch;
+      });
+    }
+
+    function renderProgressStats(progress) {
+      const entries = Object.values(progress);
+      statSectionsPlayed.textContent = entries.length;
+      const totalCorrect = entries.reduce((sum, item) => sum + item.bestScore, 0);
+      statTotalCorrect.textContent = totalCorrect;
+      const bestAcc = entries.length > 0 ? Math.max(...entries.map((item) => item.bestPct)) : 0;
+      statBestAccuracy.textContent = `${bestAcc}%`;
+    }
+
+    function renderSections() {
+      const progress = loadUserProgress();
+      renderProgressStats(progress);
+      const filtered = getFilteredSections();
+      const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+      if (state.currentPage > totalPages) state.currentPage = totalPages;
+
+      const startIdx = (state.currentPage - 1) * PAGE_SIZE;
+      const pageItems = filtered.slice(startIdx, startIdx + PAGE_SIZE);
+
+      catalogStats.textContent = `Showing ${pageItems.length} of ${filtered.length.toLocaleString()} sections`;
+      pageIndicator.textContent = `Page ${state.currentPage} of ${totalPages}`;
+      paginationInfo.textContent = `Page ${state.currentPage} of ${totalPages}`;
+      prevPageBtn.disabled = state.currentPage <= 1;
+      nextPageBtn.disabled = state.currentPage >= totalPages;
+
+      sectionsList.innerHTML = '';
+      if (pageItems.length === 0) {
+        sectionsList.innerHTML = '<div class="sm:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 text-center text-sm text-slate-500">No sections match your search. Try another keyword or category.</div>';
+        return;
+      }
+
+      pageItems.forEach((sec) => {
+        const hasQuestions = sec.questions.length > 0;
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between gap-4 hover:border-indigo-300 transition';
+
+        const badgeClass = hasQuestions
+          ? 'text-emerald-700 bg-emerald-50'
+          : 'text-slate-600 bg-slate-100';
+        const secProg = progress[sec.id];
+        const badgeText = secProg
+          ? `Best: ${secProg.bestScore}/${secProg.total} (${secProg.bestPct}%)`
+          : hasQuestions
+            ? `${sec.questions.length} / ${sec.targetCount} Loaded`
+            : `0 / ${sec.targetCount} (JSON Slot)`;
+        const btnClass = hasQuestions
+          ? 'bg-indigo-600 hover:bg-indigo-700 text-white'
+          : 'bg-slate-100 hover:bg-slate-200 text-slate-800';
+        const btnLabel = hasQuestions ? 'Start Quiz &rarr;' : 'Import Questions (JSON)';
+
+        card.innerHTML = `
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold ${badgeClass} px-2.5 py-1 rounded-full">
+                ${badgeText}
+              </span>
+              <span class="text-xs font-medium text-slate-500">
+                ${sec.category}
+              </span>
+            </div>
+            <h3 class="text-base font-bold text-slate-900">${sec.title}</h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${sec.description}</p>
+          </div>
+          <button type="button" class="start-section-btn w-full py-2.5 px-4 rounded-xl font-semibold text-sm ${btnClass} transition">
+            ${btnLabel}
+          </button>
+        `;
+
+        card.querySelector('.start-section-btn').addEventListener('click', () => {
+          if (sec.questions.length > 0) {
+            startSection(sec.id);
+          } else {
+            openImportForSection(sec.sectionNumber);
+          }
+        });
+        sectionsList.appendChild(card);
+      });
+    }
+
+    function openImportForSection(sectionNumber) {
+      importAlert.classList.add('hidden');
+      if (sectionNumber) {
+        jsonPasteInput.value = JSON.stringify([
+          {
+            sectionNumber: sectionNumber,
+            questions: [
+              {
+                question: 'Sample Question: Which city is the capital of India?',
+                options: ['Mumbai', 'New Delhi', 'Kolkata', 'Chennai'],
+                correctIndex: 1,
+                fact: 'New Delhi is the capital of India.'
+              }
+            ]
+          }
+        ], null, 2);
+      }
+      importModal.classList.remove('hidden');
+    }
+
+    function startSection(sectionId) {
+      const section = ALL_SECTIONS.find((s) => s.id === sectionId);
+      if (!section) return;
+
+      clearActiveTimer();
+      state.activeSection = section;
+      state.currentIndex = 0;
+      state.score = 0;
+      state.wrongCount = 0;
+      state.timeoutCount = 0;
+      state.answered = false;
+
+      showScreen(quizScreen);
+      renderQuestion();
+    }
+
+    function updateTimerUI(totalSeconds) {
+      timerBadge.textContent = `${state.timeLeft}s`;
+      const pct = Math.max(0, (state.timeLeft / totalSeconds) * 100);
+      timerBar.style.width = `${pct}%`;
+
+      if (state.timeLeft <= 5) {
+        timerBadge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-rose-50 text-rose-700 border border-rose-200 min-w-[68px] justify-center';
+        timerBar.className = 'h-full bg-rose-500 transition-all duration-1000 ease-linear';
+      } else {
+        timerBadge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 min-w-[68px] justify-center';
+        timerBar.className = 'h-full bg-indigo-600 transition-all duration-1000 ease-linear';
+      }
+    }
+
+    function startTimer() {
+      clearActiveTimer();
+      const totalSeconds = state.activeSection.timePerQuestion;
+      state.timeLeft = totalSeconds;
+      updateTimerUI(totalSeconds);
+
+      state.timerId = setInterval(() => {
+        state.timeLeft -= 1;
+        updateTimerUI(totalSeconds);
+        if (state.timeLeft <= 0) {
+          clearActiveTimer();
+          handleTimeout();
+        }
+      }, 1000);
+    }
+
+    function renderQuestion() {
+      const sec = state.activeSection;
+      const q = sec.questions[state.currentIndex];
+      state.answered = false;
+
+      quizSectionTitle.textContent = sec.title;
+      questionCounter.textContent = `Question ${state.currentIndex + 1} of ${sec.questions.length}`;
+      scoreBadge.textContent = `Score: ${state.score}`;
+      questionText.textContent = q.question;
+
+      feedbackBox.classList.add('hidden');
+      feedbackBox.textContent = '';
+      nextBtn.classList.add('hidden');
+      nextBtn.textContent = state.currentIndex + 1 === sec.questions.length ? 'View Results \u2192' : 'Next Question \u2192';
+
+      optionsContainer.innerHTML = '';
+      const labels = ['A', 'B', 'C', 'D'];
+
+      q.options.forEach((optText, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'option-btn w-full text-left px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-300 flex items-center gap-3 text-sm sm:text-base font-medium text-slate-800';
+        btn.innerHTML = `
+          <span class="w-7 h-7 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-xs font-bold text-slate-600 shrink-0">
+            ${labels[idx]}
+          </span>
+          <span>${optText}</span>
+        `;
+        btn.addEventListener('click', () => handleAnswer(idx));
+        optionsContainer.appendChild(btn);
+      });
+
+      startTimer();
+    }
+
+    function lockOptions(selectedIndex, correctIndex) {
+      const buttons = optionsContainer.querySelectorAll('button');
+      buttons.forEach((btn, idx) => {
+        btn.disabled = true;
+        btn.classList.remove('hover:bg-indigo-50', 'hover:border-indigo-300');
+
+        if (idx === correctIndex) {
+          btn.classList.remove('bg-slate-50', 'border-slate-200');
+          btn.classList.add('bg-emerald-50', 'border-emerald-400', 'text-emerald-900');
+        } else if (idx === selectedIndex) {
+          btn.classList.remove('bg-slate-50', 'border-slate-200');
+          btn.classList.add('bg-rose-50', 'border-rose-400', 'text-rose-900');
+        } else {
+          btn.classList.add('opacity-60');
+        }
+      });
+    }
+
+    function handleAnswer(selectedIndex) {
+      if (state.answered) return;
+      state.answered = true;
+      clearActiveTimer();
+
+      const q = state.activeSection.questions[state.currentIndex];
+      const isCorrect = selectedIndex === q.correctIndex;
+
+      lockOptions(selectedIndex, q.correctIndex);
+
+      if (isCorrect) {
+        playTone('correct');
+        state.score += 1;
+        scoreBadge.textContent = `Score: ${state.score}`;
+        feedbackBox.className = 'rounded-xl p-4 text-sm border bg-emerald-50 border-emerald-200 text-emerald-900';
+        feedbackBox.innerHTML = `<strong>Correct!</strong> ${q.fact}`;
+      } else {
+        playTone('wrong');
+        state.wrongCount += 1;
+        feedbackBox.className = 'rounded-xl p-4 text-sm border bg-rose-50 border-rose-200 text-rose-900';
+        feedbackBox.innerHTML = `<strong>Not quite.</strong> ${q.fact}`;
+      }
+
+      feedbackBox.classList.remove('hidden');
+      nextBtn.classList.remove('hidden');
+    }
+
+    function handleTimeout() {
+      if (state.answered) return;
+      state.answered = true;
+      playTone('wrong');
+      state.timeoutCount += 1;
+
+      const q = state.activeSection.questions[state.currentIndex];
+      lockOptions(-1, q.correctIndex);
+
+      feedbackBox.className = 'rounded-xl p-4 text-sm border bg-amber-50 border-amber-200 text-amber-900';
+      feedbackBox.innerHTML = `<strong>Time's up!</strong> ${q.fact}`;
+      feedbackBox.classList.remove('hidden');
+      nextBtn.classList.remove('hidden');
+    }
+
+    function showResults() {
+      clearActiveTimer();
+      const total = state.activeSection.questions.length;
+      const pct = total > 0 ? Math.round((state.score / total) * 100) : 0;
+
+      if (pct > 60) {
+        playClappingAndCongrats(pct);
+      } else {
+        playTone('finish');
+      }
+
+      saveSectionProgress(state.activeSection.id, state.score, total);
+      renderSections();
+
+      resultSectionTitle.textContent = state.activeSection.title;
+      resCorrect.textContent = state.score;
+      resWrong.textContent = state.wrongCount;
+      resTimeout.textContent = state.timeoutCount;
+      resFinalScore.textContent = `${state.score} / ${total} (${pct}%)`;
+
+      if (pct > 60) {
+        resultMessage.textContent = `Congratulations on scoring ${pct}%! Great job!`;
+      } else if (pct >= 40) {
+        resultMessage.textContent = 'Nice effort! Score above 60% to unlock the applause!';
+      } else {
+        resultMessage.textContent = 'Good start! Try again to beat your score.';
+      }
+
+      showScreen(resultScreen);
+    }
+
+    // 5. EVENT LISTENERS
+    nextBtn.addEventListener('click', () => {
+      if (state.currentIndex + 1 < state.activeSection.questions.length) {
+        state.currentIndex += 1;
+        renderQuestion();
+      } else {
+        showResults();
+      }
+    });
+
+    retryBtn.addEventListener('click', () => {
+      if (state.activeSection) {
+        startSection(state.activeSection.id);
+      }
+    });
+
+    backHomeBtn.addEventListener('click', () => {
+      clearActiveTimer();
+      showScreen(homeScreen);
+    });
+
+    homeBtn.addEventListener('click', () => {
+      clearActiveTimer();
+      showScreen(homeScreen);
+    });
+
+    // Auth Event Listeners
+    goToRegisterBtn.addEventListener('click', () => {
+      hideAlerts();
+      showScreen(registerScreen);
+    });
+
+    goToForgotBtn.addEventListener('click', () => {
+      hideAlerts();
+      showScreen(forgotScreen);
+    });
+
+    backToLoginFromRegBtn.addEventListener('click', () => {
+      hideAlerts();
+      showScreen(loginScreen);
+    });
+
+    backToLoginFromForgotBtn.addEventListener('click', () => {
+      hideAlerts();
+      showScreen(loginScreen);
+    });
+
+    loginForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      hideAlerts();
+      const mobile = loginMobile.value.trim();
+      const password = loginPassword.value;
+      if (!/^\d{10}$/.test(mobile)) {
+        showAlert(loginAlert, 'Please enter a valid 10-digit mobile number.', true);
+        return;
+      }
+      const users = loadUsers();
+      const found = users.find((u) => u.mobile === mobile && u.password === password);
+      if (!found) {
+        showAlert(loginAlert, 'Invalid mobile number or password.', true);
+        return;
+      }
+      saveSession({ name: found.name, mobile: found.mobile, isAdmin: Boolean(found.isAdmin) });
+      loginForm.reset();
+      renderSections();
+      showScreen(homeScreen);
+    });
+
+
+
+    registerForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      hideAlerts();
+      const name = regName.value.trim();
+      const mobile = regMobile.value.trim();
+      const password = regPassword.value;
+      if (!name) {
+        showAlert(registerAlert, 'Please enter your name.', true);
+        return;
+      }
+      if (!/^\d{10}$/.test(mobile)) {
+        showAlert(registerAlert, 'Please enter a valid 10-digit mobile number.', true);
+        return;
+      }
+      const users = loadUsers();
+      if (users.some((u) => u.mobile === mobile)) {
+        showAlert(registerAlert, 'This mobile number is already registered. Please login.', true);
+        return;
+      }
+      const newUser = { name, mobile, password, isAdmin: false };
+      users.push(newUser);
+      saveUsers(users);
+      saveSession({ name: newUser.name, mobile: newUser.mobile, isAdmin: false });
+      registerForm.reset();
+      renderSections();
+      showScreen(homeScreen);
+    });
+
+    forgotForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      hideAlerts();
+      const mobile = forgotMobile.value.trim();
+      const newPassword = forgotNewPassword.value;
+      if (!/^\d{10}$/.test(mobile)) {
+        showAlert(forgotAlert, 'Please enter a valid 10-digit mobile number.', true);
+        return;
+      }
+      const users = loadUsers();
+      const idx = users.findIndex((u) => u.mobile === mobile);
+      if (idx === -1) {
+        showAlert(forgotAlert, 'No account found with that mobile number.', true);
+        return;
+      }
+      users[idx].password = newPassword;
+      saveUsers(users);
+      forgotForm.reset();
+      showScreen(loginScreen);
+      showAlert(loginAlert, 'Password updated! You can now login with your new password.', false);
+    });
+
+    soundToggleBtn.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      soundToggleBtn.textContent = soundEnabled ? 'Sound: On' : 'Sound: Off';
+    });
+
+    logoutBtn.addEventListener('click', () => {
+      clearActiveTimer();
+      saveSession(null);
+      hideAlerts();
+      showScreen(loginScreen);
+    });
+
+    // Catalog Search, Filter, Pagination & JSON Import Listeners
+    sectionSearchInput.addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      state.currentPage = 1;
+      renderSections();
+    });
+
+    categoryFilter.addEventListener('change', (e) => {
+      state.selectedCategory = e.target.value;
+      state.currentPage = 1;
+      renderSections();
+    });
+
+    prevPageBtn.addEventListener('click', () => {
+      if (state.currentPage > 1) {
+        state.currentPage -= 1;
+        renderSections();
+      }
+    });
+
+    nextPageBtn.addEventListener('click', () => {
+      state.currentPage += 1;
+      renderSections();
+    });
+
+    openImportModalBtn.addEventListener('click', () => openImportForSection(null));
+    closeImportModalBtn.addEventListener('click', () => importModal.classList.add('hidden'));
+    cancelImportBtn.addEventListener('click', () => importModal.classList.add('hidden'));
+
+    jsonFileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        jsonPasteInput.value = ev.target.result;
+      };
+      reader.readAsText(file);
+    });
+
+    downloadTemplateBtn.addEventListener('click', () => {
+      const template = [
+        {
+          sectionNumber: 3,
+          questions: [
+            {
+              question: 'Who was the first President of India?',
+              options: ['Dr. Rajendra Prasad', 'Dr. S. Radhakrishnan', 'Jawaharlal Nehru', 'Sardar Patel'],
+              correctIndex: 0,
+              fact: 'Dr. Rajendra Prasad served as the first President of India (1950-1962).'
+            }
+          ]
+        }
+      ];
+      const blob = new Blob([JSON.stringify(template, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'indian_gk_section_template.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    applyJsonBtn.addEventListener('click', () => {
+      importAlert.classList.add('hidden');
+      try {
+        const parsed = JSON.parse(jsonPasteInput.value.trim());
+        const items = Array.isArray(parsed) ? parsed : [parsed];
+        let updatedCount = 0;
+
+        items.forEach((item) => {
+          const target = ALL_SECTIONS.find((s) => s.sectionNumber === Number(item.sectionNumber));
+          if (target && Array.isArray(item.questions) && item.questions.length > 0) {
+            target.questions = item.questions.slice(0, 50);
+            updatedCount += 1;
+          }
+        });
+
+        if (updatedCount === 0) {
+          showAlert(importAlert, 'No valid sections found. Check that sectionNumber (1-1000) and questions[] are present.', true);
+          return;
+        }
+        renderSections();
+        importModal.classList.add('hidden');
+      } catch (err) {
+        showAlert(importAlert, 'Invalid JSON format. Please check your syntax and try again.', true);
+      }
+    });
+
+    function loadAllProgress() {
+      try {
+        const raw = localStorage.getItem(PROGRESS_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return memoryProgress;
+    }
+
+    function loadCustomSectionsAndOverrides() {
+      try {
+        const rawSecs = localStorage.getItem(CUSTOM_SECTIONS_KEY);
+        if (rawSecs) {
+          const customSecs = JSON.parse(rawSecs);
+          customSecs.forEach((sec) => {
+            if (!ALL_SECTIONS.some((s) => s.sectionNumber === sec.sectionNumber)) {
+              ALL_SECTIONS.push(sec);
+            }
+          });
+        }
+      } catch (e) {}
+
+      try {
+        const rawOverrides = localStorage.getItem(SECTION_OVERRIDES_KEY);
+        if (rawOverrides) {
+          const overrides = JSON.parse(rawOverrides);
+          Object.keys(overrides).forEach((secNum) => {
+            const sec = ALL_SECTIONS.find((s) => s.sectionNumber === Number(secNum));
+            if (sec && Array.isArray(overrides[secNum])) {
+              sec.questions = overrides[secNum];
+            }
+          });
+        }
+      } catch (e) {}
+    }
+
+    function saveSectionQuestions(sectionNumber, questions) {
+      try {
+        const raw = localStorage.getItem(SECTION_OVERRIDES_KEY);
+        const overrides = raw ? JSON.parse(raw) : {};
+        overrides[sectionNumber] = questions;
+        localStorage.setItem(SECTION_OVERRIDES_KEY, JSON.stringify(overrides));
+      } catch (e) {}
+      const sec = ALL_SECTIONS.find((s) => s.sectionNumber === Number(sectionNumber));
+      syncSectionToCloud(sec);
+    }
+
+    function saveCustomSection(secObj) {
+      try {
+        const raw = localStorage.getItem(CUSTOM_SECTIONS_KEY);
+        const list = raw ? JSON.parse(raw) : [];
+        list.push(secObj);
+        localStorage.setItem(CUSTOM_SECTIONS_KEY, JSON.stringify(list));
+      } catch (e) {}
+    }
+
+    function resetQuestionFormMode(keepSectionNum) {
+      editingQuestionIndex = null;
+      admQFormHeading.textContent = 'Manage Questions';
+      admSubmitQBtn.textContent = '+ Add Question to Section';
+      admCancelEditBtn.classList.add('hidden');
+      const secVal = keepSectionNum || Number(admSectionNum.value) || 1;
+      adminAddQuestionForm.reset();
+      admSectionNum.value = secVal;
+    }
+
+    function renderAdminQuestionsList(sec) {
+      admQuestionsList.innerHTML = '';
+      if (!sec) {
+        admQuestionsListHeading.textContent = 'Invalid Section';
+        return;
+      }
+      admQuestionsListHeading.textContent = `Questions in Section ${sec.sectionNumber} (${sec.questions.length} / ${sec.targetCount})`;
+
+      if (sec.questions.length === 0) {
+        admQuestionsList.innerHTML = '<p class="text-xs text-slate-500">No questions in this section yet. Use the form above to add the first one.</p>';
+        return;
+      }
+
+      const labels = ['A', 'B', 'C', 'D'];
+      sec.questions.forEach((q, idx) => {
+        const row = document.createElement('div');
+        row.className = 'rounded-xl border border-slate-200 p-3.5 bg-slate-50 flex flex-col sm:flex-row sm:items-start justify-between gap-3';
+        row.innerHTML = `
+          <div class="space-y-1 flex-1">
+            <p class="text-xs sm:text-sm font-semibold text-slate-900">${idx + 1}. ${q.question}</p>
+            <p class="text-xs text-slate-600">Answer: <strong class="text-emerald-700">${labels[q.correctIndex]} (${q.options[q.correctIndex]})</strong></p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" class="adm-edit-q px-3 py-1 rounded-lg text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700">Edit</button>
+            <button type="button" class="adm-del-q px-3 py-1 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700">Delete</button>
+          </div>
+        `;
+
+        row.querySelector('.adm-edit-q').addEventListener('click', () => {
+          editingQuestionIndex = idx;
+          admQFormHeading.textContent = `Editing Question #${idx + 1} in Section ${sec.sectionNumber}`;
+          admSubmitQBtn.textContent = 'Save Changes';
+          admCancelEditBtn.classList.remove('hidden');
+          admQuestionText.value = q.question;
+          admOptA.value = q.options[0] || '';
+          admOptB.value = q.options[1] || '';
+          admOptC.value = q.options[2] || '';
+          admOptD.value = q.options[3] || '';
+          admCorrectIdx.value = String(q.correctIndex);
+          admFactText.value = q.fact || '';
+          adminAddAlert.classList.add('hidden');
+          admQuestionText.focus();
+        });
+
+        row.querySelector('.adm-del-q').addEventListener('click', () => {
+          sec.questions.splice(idx, 1);
+          saveSectionQuestions(sec.sectionNumber, sec.questions);
+          if (editingQuestionIndex === idx) {
+            resetQuestionFormMode(sec.sectionNumber);
+          }
+          renderSections();
+          renderAdminDashboard();
+          showAlert(adminAddAlert, `Deleted question #${idx + 1} from Section ${sec.sectionNumber}.`, false);
+        });
+
+        admQuestionsList.appendChild(row);
+      });
+    }
+
+    function updateSectionPreview() {
+      const num = Number(admSectionNum.value);
+      const sec = ALL_SECTIONS.find((s) => s.sectionNumber === num);
+      if (sec) {
+        admSectionPreview.textContent = `${sec.title} (${sec.questions.length}/${sec.targetCount} questions)`;
+      } else {
+        admSectionPreview.textContent = `Enter a section number between 1 and ${ALL_SECTIONS.length}.`;
+      }
+      renderAdminQuestionsList(sec);
+    }
+
+    function renderAdminDashboard() {
+      const users = loadUsers();
+      const allProgress = loadAllProgress();
+
+      const activeSecCount = ALL_SECTIONS.filter((s) => s.questions.length > 0).length;
+      const totalQCount = ALL_SECTIONS.reduce((sum, s) => sum + s.questions.length, 0);
+
+      let totalAttempts = 0;
+      admPlayersTableBody.innerHTML = '';
+
+      users.forEach((u) => {
+        const uProg = allProgress[u.mobile] || {};
+        const entries = Object.values(uProg);
+        const attempts = entries.reduce((sum, item) => sum + (item.attempts || 0), 0);
+        const bestSum = entries.reduce((sum, item) => sum + (item.bestScore || 0), 0);
+        totalAttempts += attempts;
+
+        const roleBadge = u.isAdmin
+          ? '<span class="ml-1.5 text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">Admin</span>'
+          : '';
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="py-2.5 pr-3 font-medium text-slate-900">${u.name}${roleBadge}</td>
+          <td class="py-2.5 pr-3 text-slate-600">${u.mobile}</td>
+          <td class="py-2.5 pr-3 text-slate-700">${entries.length}</td>
+          <td class="py-2.5 font-semibold text-indigo-700">${bestSum}</td>
+        `;
+        admPlayersTableBody.appendChild(tr);
+      });
+
+      admTotalUsers.textContent = users.length;
+      admActiveSections.textContent = `${activeSecCount} / ${ALL_SECTIONS.length.toLocaleString()}`;
+      admTotalQuestions.textContent = totalQCount;
+      admTotalAttempts.textContent = totalAttempts;
+      updateSectionPreview();
+    }
+
+    adminBtn.addEventListener('click', () => {
+      if (!state.currentUser || !state.currentUser.isAdmin) return;
+      clearActiveTimer();
+      adminAddAlert.classList.add('hidden');
+      adminSectionAlert.classList.add('hidden');
+      resetQuestionFormMode(Number(admSectionNum.value) || 1);
+      renderAdminDashboard();
+      showScreen(adminScreen);
+    });
+
+    adminBulkImportBtn.addEventListener('click', () => openImportForSection(null));
+
+    admSectionNum.addEventListener('input', () => {
+      resetQuestionFormMode(Number(admSectionNum.value) || 1);
+      updateSectionPreview();
+    });
+
+    admCancelEditBtn.addEventListener('click', () => {
+      resetQuestionFormMode(Number(admSectionNum.value) || 1);
+    });
+
+    adminAddSectionForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      adminSectionAlert.classList.add('hidden');
+      const nextNum = ALL_SECTIONS.length + 1;
+      const titleText = newSecTitle.value.trim();
+      const cat = newSecCategory.value;
+      const desc = newSecDesc.value.trim();
+      const timer = Math.max(5, Math.min(120, Number(newSecTimer.value) || 15));
+
+      const newSection = {
+        id: `section-${nextNum}`,
+        sectionNumber: nextNum,
+        category: cat,
+        title: `Section ${nextNum}: ${titleText}`,
+        description: desc,
+        timePerQuestion: timer,
+        targetCount: 50,
+        questions: []
+      };
+
+      ALL_SECTIONS.push(newSection);
+      saveCustomSection(newSection);
+      adminAddSectionForm.reset();
+      newSecTimer.value = 15;
+      admSectionNum.value = nextNum;
+
+      renderSections();
+      renderAdminDashboard();
+      showAlert(adminSectionAlert, `Created "${newSection.title}"! It is now selected below so you can add questions.`, false);
+    });
+
+    adminAddQuestionForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      adminAddAlert.classList.add('hidden');
+
+      const num = Number(admSectionNum.value);
+      const target = ALL_SECTIONS.find((s) => s.sectionNumber === num);
+      if (!target) {
+        showAlert(adminAddAlert, `Please enter a valid section number (1 to ${ALL_SECTIONS.length}).`, true);
+        return;
+      }
+
+      const qObj = {
+        question: admQuestionText.value.trim(),
+        options: [admOptA.value.trim(), admOptB.value.trim(), admOptC.value.trim(), admOptD.value.trim()],
+        correctIndex: Number(admCorrectIdx.value),
+        fact: admFactText.value.trim()
+      };
+
+      if (editingQuestionIndex !== null && target.questions[editingQuestionIndex]) {
+        target.questions[editingQuestionIndex] = qObj;
+        saveSectionQuestions(num, target.questions);
+        const editedNum = editingQuestionIndex + 1;
+        resetQuestionFormMode(num);
+        renderSections();
+        renderAdminDashboard();
+        showAlert(adminAddAlert, `Updated Question #${editedNum} in Section ${num}!`, false);
+      } else {
+        if (target.questions.length >= target.targetCount) {
+          showAlert(adminAddAlert, `Section ${num} already has ${target.targetCount} questions.`, true);
+          return;
+        }
+        target.questions.push(qObj);
+        saveSectionQuestions(num, target.questions);
+        resetQuestionFormMode(num);
+        renderSections();
+        renderAdminDashboard();
+        showAlert(adminAddAlert, `Added Question #${target.questions.length} to Section ${num}! Ready for the next question.`, false);
+        admQuestionText.focus();
+      }
+    });
+
+    const fbSyncNowBtn = document.getElementById('fbSyncNowBtn');
+    fbSyncNowBtn.addEventListener('click', async () => {
+      if (!isFirebaseActive) {
+        showAlert(adminSectionAlert, 'Local Demo Mode active. Paste your FIREBASE_CONFIG in the HTML file to sync to Cloud Firestore.', true);
+        return;
+      }
+      const populated = ALL_SECTIONS.filter((s) => s.questions.length > 0);
+      for (const sec of populated) {
+        await syncSectionToCloud(sec);
+      }
+      showAlert(adminSectionAlert, `Synced ${populated.length} active sections to Firebase Cloud Firestore!`, false);
+    });
+
+    const openPrivacyBtn = document.getElementById('openPrivacyBtn');
+    const privacyModal = document.getElementById('privacyModal');
+    const closePrivacyBtn = document.getElementById('closePrivacyBtn');
+    const okPrivacyBtn = document.getElementById('okPrivacyBtn');
+
+    openPrivacyBtn.addEventListener('click', () => privacyModal.classList.remove('hidden'));
+    closePrivacyBtn.addEventListener('click', () => privacyModal.classList.add('hidden'));
+    okPrivacyBtn.addEventListener('click', () => privacyModal.classList.add('hidden'));
+
+    // Initialize app
+    initFirebaseBackend();
+    loadCustomSectionsAndOverrides();
+    populateCategoryFilter();
+    renderSections();
+    loadSectionsFromCloud();
+    const existingSession = loadSession();
+    if (existingSession) {
+      state.currentUser = existingSession;
+      showScreen(homeScreen);
+    } else {
+      showScreen(loginScreen);
+    }
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
